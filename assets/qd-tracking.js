@@ -3,8 +3,8 @@
 "use strict";
 var ID=String(window.QUICKDOCS_GA4_ID||"");
 var valid=/^G-[A-Z0-9]+$/.test(ID);
-var allow=["attestation_checker_start","attestation_checker_complete","whatsapp_click","quote_request_click","phone_click","email_click"];
-var sourceSet=["checker","home","mofa","service","family_visa","blog","floating","header","other"];
+var allow=["attestation_checker_start","attestation_checker_complete","whatsapp_click","quote_request_click","phone_click","email_click","tabby_page_view","tabby_service_select","tabby_quote_start","tabby_quote_submit","payment_method_select"];
+var sourceSet=["checker","home","mofa","service","family_visa","blog","floating","header","tabby","other"];
 var consent=null;
 try{consent=localStorage.getItem("qd_analytics_consent");}catch(e){}
 function clean(value){return String(value||"other").toLowerCase().replace(/[^a-z0-9_-]/g,"_").slice(0,45);}
@@ -23,11 +23,14 @@ function start(){
  window.gtag("config",ID,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false});
  var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id="+encodeURIComponent(ID);document.head.appendChild(s);
  window.gtag("event","page_view",{page_title:document.title,page_location:location.origin+location.pathname});
+ if(/^\/(?:ar\/)?tabby\.html$/.test(location.pathname))window.gtag("event","tabby_page_view",{source:"tabby",page_path:location.pathname,language:document.documentElement.lang==="ar"?"ar":"en"});
 }
 window.quickdocsTrack=function(name,props){
  if(!valid||consent!=="yes"||!allow.includes(name))return;
  props=props||{};
- if(typeof window.gtag==="function")window.gtag("event",name,{source:source(props.source),service:clean(props.service),page_path:location.pathname});
+ var payload={source:source(props.source),service:clean(props.service),page_path:location.pathname};
+ if(props.source==="tabby"){payload.language=document.documentElement.lang==="ar"?"ar":"en";payload.button_position=["hero","header","menu","sticky","bottom","service_card","form","service_page","direct"].includes(props.button)?props.button:"direct";payload.campaign_channel=["paid","social","email","referral","organic","direct","other"].includes(props.channel)?props.channel:"other";payload.payment_method="tabby";}
+ if(typeof window.gtag==="function")window.gtag("event",name,payload);
 };
 function save(v){
  consent=v;try{localStorage.setItem("qd_analytics_consent",v);}catch(e){}
